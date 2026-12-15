@@ -23,7 +23,28 @@ case "$arch" in
     ;;
 esac
 
-dir=${DMAP_INSTALL_DIR:-$HOME/.local/bin}
+# Pick a directory that is already on PATH: /usr/local/bin when running as
+# root (the usual case on a server), otherwise ~/.local/bin if it is on PATH,
+# else a writable /usr/local/bin, else ~/.local/bin.
+on_path() {
+  case ":$PATH:" in
+    *":$1:"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+if [ -n "${DMAP_INSTALL_DIR:-}" ]; then
+  dir=$DMAP_INSTALL_DIR
+elif [ "$(id -u)" = 0 ]; then
+  dir=/usr/local/bin
+elif on_path "$HOME/.local/bin"; then
+  dir=$HOME/.local/bin
+elif [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
+  dir=/usr/local/bin
+else
+  dir=$HOME/.local/bin
+fi
+
 url="https://github.com/$repo/releases/latest/download/dmap-$os-$arch"
 
 tmp=$(mktemp)
@@ -35,7 +56,7 @@ mkdir -p "$dir"
 install -m 755 "$tmp" "$dir/dmap"
 echo "Installed $dir/dmap"
 
-case ":$PATH:" in
-  *":$dir:"*) ;;
-  *) echo "Note: add $dir to your PATH:  export PATH=\"$dir:\$PATH\"" ;;
-esac
+if ! on_path "$dir"; then
+  echo "Note: $dir is not on your PATH. Add it with:"
+  echo "  export PATH=\"$dir:\$PATH\""
+fi

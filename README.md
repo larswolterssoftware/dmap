@@ -8,7 +8,7 @@ A dead-simple terminal UI for Docker containers. One screen, a few keys, nothing
 curl -fsSL https://raw.githubusercontent.com/larswolterssoftware/dmap/main/install.sh | sh
 ```
 
-Installs the latest prebuilt binary to `~/.local/bin/dmap` (Linux and macOS, amd64 and arm64).
+Installs the latest prebuilt binary to `/usr/local/bin/dmap` as root, otherwise `~/.local/bin/dmap` (Linux and macOS, amd64 and arm64).
 
 Or with Go 1.25+:
 
