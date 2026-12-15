@@ -18,6 +18,16 @@ go install github.com/larswolterssoftware/dmap@latest
 
 Needs the `docker` CLI in your PATH. Works with Docker Desktop, OrbStack, Colima and remote contexts.
 
+## Update
+
+Re-run the install command — it always fetches the latest release and overwrites the binary:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/larswolterssoftware/dmap/main/install.sh | sh
+```
+
+Installed with Go? `go install github.com/larswolterssoftware/dmap@latest` again.
+
 ## Keys
 
 | Key | Action |
