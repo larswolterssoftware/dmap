@@ -5,6 +5,14 @@ A dead-simple terminal UI for Docker containers. One screen, a few keys, nothing
 ## Install
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/larswolterssoftware/dmap/main/install.sh | sh
+```
+
+Installs the latest prebuilt binary to `~/.local/bin/dmap` (Linux and macOS, amd64 and arm64).
+
+Or with Go 1.25+:
+
+```bash
 go install github.com/larswolterssoftware/dmap@latest
 ```
 
