@@ -1,0 +1,35 @@
+# dmap
+
+A dead-simple terminal UI for Docker containers. One screen, a few keys, nothing else.
+
+## Install
+
+```bash
+go install github.com/larswolters/dmap@latest
+```
+
+Needs the `docker` CLI in your PATH. Works with Docker Desktop, OrbStack, Colima and remote contexts.
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `↑`/`↓` `j`/`k` | Move |
+| `s` | Start / stop (asks first) |
+| `r` | Restart |
+| `l` / `enter` | Logs (follows live; `↑`/`↓` scroll, `G` follow, `q` back) |
+| `i` | Inspect: every field, port, network and label in full, plus live CPU, memory, network and block I/O |
+| `e` | Shell into container |
+| `o` | Open its published port in the browser (asks if there are several) |
+| `d` | Remove (asks first) |
+| `m` | Map: networks, their containers and host ports |
+| `a` | Toggle all / running only |
+| `q` | Quit |
+
+## Why
+
+[lazydocker](https://github.com/jesseduffield/lazydocker) is great but does a lot. dmap shows your containers and how they are wired together (networks, ports), and aims to be learnable in ten seconds.
+
+## License
+
+MIT
