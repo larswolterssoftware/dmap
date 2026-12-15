@@ -46,11 +46,11 @@ Builds `linux`/`darwin` × `amd64`/`arm64`, pushes the tag, and publishes a GitH
 | `s` | Start / stop (asks first) |
 | `r` | Restart |
 | `l` / `enter` | Logs (follows live; `↑`/`↓` scroll, `G` follow, `q` back) |
-| `i` | Inspect: every field, port, network and label in full, plus live CPU, memory, network and block I/O |
+| `i` | Inspect: every field, port, network and label in full, each network's IP and gateway, plus live CPU, memory, network and block I/O |
 | `e` | Shell into container |
 | `o` | Open its published port in the browser (asks if there are several) |
 | `d` | Remove (asks first) |
-| `m` | Map: networks, their containers and host ports |
+| `m` | Map: networks, their subnets, containers, IPs and host ports |
 | `a` | Toggle all / running only |
 | `q` | Quit |
 

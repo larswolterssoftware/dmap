@@ -19,7 +19,7 @@ func TestRenderDetail(t *testing.T) {
 		Ports:    "0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 0.0.0.0:8123->8123/tcp, 0.0.0.0:9000->9000/tcp, 5432/tcp",
 		Labels:   "com.docker.compose.project=shop,com.docker.compose.service=web",
 	}
-	out := renderDetail(c, nil, "", 100)
+	out := renderDetail(c, nil, "", nil, 100)
 	for _, want := range []string{
 		c.ID,
 		"shop-web-1", "nginx:1.27", "running", "Up 2 hours", "shop",
@@ -51,7 +51,7 @@ func TestRenderDetailStats(t *testing.T) {
 		CPUPerc: "0.12%", MemUsage: "273.1MiB / 7.748GiB", MemPerc: "3.44%",
 		NetIO: "7.93MB / 4.59MB", BlockIO: "88.3MB / 10.2MB", PIDs: "35",
 	}
-	out := renderDetail(c, st, "", 100)
+	out := renderDetail(c, st, "", nil, 100)
 	for _, want := range []string{
 		"STATS", "0.12%", "273.1MiB / 7.748GiB (3.44%)",
 		"7.93MB / 4.59MB", "88.3MB / 10.2MB", "35",
@@ -62,23 +62,23 @@ func TestRenderDetailStats(t *testing.T) {
 	}
 
 	// Before the first sample arrives.
-	if out := renderDetail(c, nil, "", 100); !strings.Contains(out, "collecting") {
+	if out := renderDetail(c, nil, "", nil, 100); !strings.Contains(out, "collecting") {
 		t.Errorf("want collecting… placeholder:\n%s", out)
 	}
 	// Stats command failed.
-	if out := renderDetail(c, nil, "docker stats: container is not running", 100); !strings.Contains(out, "docker stats:") {
+	if out := renderDetail(c, nil, "docker stats: container is not running", nil, 100); !strings.Contains(out, "docker stats:") {
 		t.Errorf("want stats error shown:\n%s", out)
 	}
 	// Stopped containers have no live usage.
 	stopped := Container{ID: "x", Names: "old", State: "exited"}
-	if out := renderDetail(stopped, st, "", 100); !strings.Contains(out, "not running") {
+	if out := renderDetail(stopped, st, "", nil, 100); !strings.Contains(out, "not running") {
 		t.Errorf("want not running placeholder:\n%s", out)
 	}
 }
 
 func TestRenderDetailWrapNarrow(t *testing.T) {
 	c := Container{Labels: strings.Repeat("com.example.key=value", 4)}
-	out := renderDetail(c, nil, "", 40)
+	out := renderDetail(c, nil, "", nil, 40)
 	for _, line := range strings.Split(out, "\n") {
 		if w := lipgloss.Width(line); w > 40 {
 			t.Errorf("line wide (want <= 40): %q", line)
@@ -130,5 +130,22 @@ func TestDetailKeyOpensAndCloses(t *testing.T) {
 	}
 	if !strings.Contains(m.View(), "containers") {
 		t.Error("not back on the container list")
+	}
+}
+
+func TestRenderDetailNetworkIPs(t *testing.T) {
+	c := Container{Names: "web", State: "running", Networks: "shop_default,proxy"}
+	addrs := map[string]netAddr{
+		"shop_default": {IPAddress: "172.19.0.2", IPPrefixLen: 16, Gateway: "172.19.0.1"},
+		"proxy":        {IPAddress: "172.20.0.3", IPPrefixLen: 16},
+	}
+	out := renderDetail(c, nil, "", addrs, 100)
+	for _, want := range []string{
+		"shop_default  172.19.0.2/16  gw 172.19.0.1",
+		"proxy  172.20.0.3/16",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("detail missing %q:\n%s", want, out)
+		}
 	}
 }

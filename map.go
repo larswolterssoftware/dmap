@@ -22,7 +22,10 @@ var (
 // mapView shows the machine's setup: one box per network, its containers
 // inside, published host ports on the right.
 type mapView struct {
-	vp viewport.Model
+	vp      viewport.Model
+	cs      []Container
+	subnets map[string]string
+	addrs   map[string]map[string]netAddr
 }
 
 func newMapView(cs []Container, width, height int) *mapView {
@@ -32,7 +35,14 @@ func newMapView(cs []Container, width, height int) *mapView {
 }
 
 func (mv *mapView) set(cs []Container) {
-	mv.vp.SetContent(renderMap(cs, mv.vp.Width))
+	mv.cs = cs
+	mv.vp.SetContent(renderMap(cs, mv.vp.Width, mv.subnets, mv.addrs))
+}
+
+// setNetInfo records network subnets and container addresses, then redraws.
+func (mv *mapView) setNetInfo(subnets map[string]string, addrs map[string]map[string]netAddr) {
+	mv.subnets, mv.addrs = subnets, addrs
+	mv.set(mv.cs)
 }
 
 func (mv *mapView) resize(cs []Container, width, height int) {
@@ -56,7 +66,7 @@ func (mv *mapView) View() string {
 	return header + "\n\n" + mv.vp.View() + "\n" + help
 }
 
-func renderMap(cs []Container, width int) string {
+func renderMap(cs []Container, width int, subnets map[string]string, addrs map[string]map[string]netAddr) string {
 	var b strings.Builder
 
 	// Host line: every port reachable from this machine.
@@ -105,7 +115,7 @@ func renderMap(cs []Container, width int) string {
 	boxW := max(minBoxWidth, (width-(cols-1))/cols)
 	var boxes []string
 	for _, n := range names {
-		boxes = append(boxes, renderBox(n, groups[n], boxW))
+		boxes = append(boxes, renderBox(n, groups[n], boxW, subnets[n], addrs))
 	}
 	for i := 0; i < len(boxes); i += cols {
 		row := boxes[i:min(i+cols, len(boxes))]
@@ -123,17 +133,24 @@ func renderMap(cs []Container, width int) string {
 	return b.String()
 }
 
-func renderBox(network string, cs []Container, width int) string {
+func renderBox(network string, cs []Container, width int, subnet string, addrs map[string]map[string]netAddr) string {
 	sort.Slice(cs, func(i, j int) bool { return cs[i].Names < cs[j].Names })
 	inner := width - 4 // "│ " and " │"
 
-	title := ansi.Truncate(network, width-6, "…")
+	title := network
+	if subnet != "" {
+		title += "  " + subnet
+	}
+	title = ansi.Truncate(title, width-6, "…")
 	fill := width - 5 - lipgloss.Width(title)
 	var b strings.Builder
 	b.WriteString(borderStyle.Render("╭─ ") + netStyle.Render(title) + borderStyle.Render(" "+strings.Repeat("─", fill)+"╮") + "\n")
 
 	for _, c := range cs {
 		left := mapName(c, network)
+		if ip := networkIP(addrs, c.Names, network); ip != "" {
+			left += "  " + helpStyle.Render(ip)
+		}
 		right := ""
 		switch p := publishedPorts(c.Ports); {
 		case c.State != "running":

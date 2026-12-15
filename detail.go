@@ -14,10 +14,11 @@ import (
 // its columns; this stacks a bordered panel per group instead, with every port
 // mapping, network and label on its own line, wrapped rather than cut off.
 type detailView struct {
-	vp  viewport.Model
-	c   Container
-	st  *stats // nil until the first sample arrives
-	err string // last stats error, empty while healthy
+	vp    viewport.Model
+	c     Container
+	st    *stats             // nil until the first sample arrives
+	err   string             // last stats error, empty while healthy
+	addrs map[string]netAddr // this container's address on each network
 }
 
 func newDetailView(c Container, width, height int) *detailView {
@@ -28,7 +29,14 @@ func newDetailView(c Container, width, height int) *detailView {
 
 func (dv *detailView) set(c Container) {
 	dv.c = c
-	dv.vp.SetContent(renderDetail(c, dv.st, dv.err, dv.vp.Width))
+	dv.vp.SetContent(renderDetail(c, dv.st, dv.err, dv.addrs, dv.vp.Width))
+}
+
+// setNetInfo picks this container's addresses out of the per-container map and
+// redraws.
+func (dv *detailView) setNetInfo(all map[string]map[string]netAddr) {
+	dv.addrs = all[dv.c.Names]
+	dv.vp.SetContent(renderDetail(dv.c, dv.st, dv.err, dv.addrs, dv.vp.Width))
 }
 
 // setStats records a fresh usage sample (or the error that replaced it).
@@ -38,7 +46,7 @@ func (dv *detailView) setStats(s stats, err error) {
 	} else {
 		dv.st, dv.err = &s, ""
 	}
-	dv.vp.SetContent(renderDetail(dv.c, dv.st, dv.err, dv.vp.Width))
+	dv.vp.SetContent(renderDetail(dv.c, dv.st, dv.err, dv.addrs, dv.vp.Width))
 }
 
 func (dv *detailView) resize(width, height int) {
@@ -73,8 +81,9 @@ func (dv *detailView) View() string {
 const detailPanelWidth = 100
 
 // renderDetail stacks one bordered panel per group: the container's own
-// fields, its live usage, its ports, its networks and its labels.
-func renderDetail(c Container, st *stats, statsErr string, width int) string {
+// fields, its live usage, its ports, its networks (with the container's IP on
+// each) and its labels.
+func renderDetail(c Container, st *stats, statsErr string, addrs map[string]netAddr, width int) string {
 	w := max(20, min(width, detailPanelWidth))
 
 	row := func(label, value string) string {
@@ -107,10 +116,28 @@ func renderDetail(c Container, st *stats, statsErr string, width int) string {
 		panel("CONTAINER", fields, w),
 		panel("STATS", usage, w),
 		panel("PORTS", orNone(detailPorts(c.Ports)), w),
-		panel("NETWORKS", orNone(c.NetworkList()), w),
+		panel("NETWORKS", orNone(detailNetworks(c, addrs)), w),
 		panel("LABELS", orNone(splitLabels(c.Labels)), w),
 	}
 	return strings.Join(panels, "\n")
+}
+
+// detailNetworks lists each network the container is on with its address and
+// gateway, when the container is running.
+func detailNetworks(c Container, addrs map[string]netAddr) []string {
+	nets := c.NetworkList()
+	out := make([]string, 0, len(nets))
+	for _, n := range nets {
+		line := n
+		if a, ok := addrs[n]; ok && a.IP() != "" {
+			line = fmt.Sprintf("%s  %s", n, a.IP())
+			if a.Gateway != "" {
+				line += "  gw " + a.Gateway
+			}
+		}
+		out = append(out, line)
+	}
+	return out
 }
 
 // splitLabels breaks docker's comma-joined Labels field into entries.

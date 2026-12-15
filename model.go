@@ -34,9 +34,11 @@ type model struct {
 	err        error
 	width      int
 	winHeight  int
-	logs       *logView    // non-nil while the log screen is open
-	netmap     *mapView    // non-nil while the map screen is open
-	detail     *detailView // non-nil while the inspect screen is open
+	logs       *logView                      // non-nil while the log screen is open
+	netmap     *mapView                      // non-nil while the map screen is open
+	detail     *detailView                   // non-nil while the inspect screen is open
+	addrs      map[string]map[string]netAddr // container name -> network -> address
+	subnets    map[string]string             // network name -> subnet
 }
 
 func newModel() model {
@@ -108,6 +110,14 @@ func (m model) byID(id string) (Container, bool) {
 	return Container{}, false
 }
 
+func (m model) containerIDs() []string {
+	ids := make([]string, len(m.containers))
+	for i, c := range m.containers {
+		ids[i] = c.ID
+	}
+	return ids
+}
+
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -145,11 +155,25 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
+	case netInfoMsg:
+		m.addrs, m.subnets = msg.addrs, msg.subnets
+		if m.detail != nil {
+			m.detail.setNetInfo(m.addrs)
+		}
+		if m.netmap != nil {
+			m.netmap.setNetInfo(m.subnets, m.addrs)
+		}
+		return m, nil
+
 	case tickMsg:
 		cmds := []tea.Cmd{refresh(m.showAll), tick()}
 		// The inspect screen refreshes its usage sample on the same beat.
 		if m.detail != nil && m.detail.c.State == "running" {
 			cmds = append(cmds, fetchStats(m.detail.c.ID))
+		}
+		// Addresses and subnets are refreshed while either screen is open.
+		if m.detail != nil || m.netmap != nil {
+			cmds = append(cmds, fetchNetInfo(m.containerIDs()))
 		}
 		return m, tea.Batch(cmds...)
 
@@ -246,7 +270,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, refresh(m.showAll)
 		case "m":
 			m.netmap = newMapView(m.containers, m.width, m.logHeight())
-			return m, nil
+			m.netmap.setNetInfo(m.subnets, m.addrs)
+			return m, fetchNetInfo(m.containerIDs())
 		case "up", "k":
 			m.cursor--
 		case "down", "j":
@@ -309,10 +334,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		case "i":
 			m.detail = newDetailView(c, m.width, m.logHeight())
+			m.detail.setNetInfo(m.addrs)
+			cmds := []tea.Cmd{fetchNetInfo(m.containerIDs())}
 			if running {
-				return m, fetchStats(c.ID)
+				cmds = append(cmds, fetchStats(c.ID))
 			}
-			return m, nil
+			return m, tea.Batch(cmds...)
 		case "e":
 			if !running {
 				m.err = fmt.Errorf("%s is not running", c.Names)
