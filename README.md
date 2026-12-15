@@ -28,6 +28,14 @@ curl -fsSL https://raw.githubusercontent.com/larswolterssoftware/dmap/main/insta
 
 Installed with Go? `go install github.com/larswolterssoftware/dmap@latest` again.
 
+## Releasing
+
+```bash
+./release.sh v0.2.0
+```
+
+Builds `linux`/`darwin` × `amd64`/`arm64`, pushes the tag, and publishes a GitHub release with the four binaries. `install.sh` always pulls whatever is marked latest.
+
 ## Keys
 
 | Key | Action |
