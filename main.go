@@ -15,7 +15,18 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// version is stamped at release time with
+// -ldflags "-X main.version=v0.2.0"; local builds report "dev".
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "-v", "--version":
+			fmt.Println("dmap " + version)
+			return
+		}
+	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		fmt.Fprintln(os.Stderr, "dmap: docker CLI not found in PATH")
 		os.Exit(1)

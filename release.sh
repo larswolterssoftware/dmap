@@ -24,7 +24,7 @@ rm -rf dist
 mkdir -p dist
 for os in linux darwin; do
   for arch in amd64 arm64; do
-    GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "dist/dmap-$os-$arch" .
+    GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$tag" -o "dist/dmap-$os-$arch" .
   done
 done
 

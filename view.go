@@ -68,7 +68,7 @@ func (m model) View() string {
 		scope = "all"
 	}
 	info := helpStyle.Render(fmt.Sprintf("%d containers (%s)", len(m.containers), scope))
-	b.WriteString(titleStyle.Render("dmap") + "  " + info + "\n\n")
+	b.WriteString(titleStyle.Render("dmap") + "  " + helpStyle.Render(version) + "  " + info + "\n\n")
 	b.WriteString(renderTable(m.containers, columns(m.width), m.cursor, m.offset, m.height))
 
 	// Keep status and help on the last two lines of the window.

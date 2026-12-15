@@ -28,6 +28,8 @@ curl -fsSL https://raw.githubusercontent.com/larswolterssoftware/dmap/main/insta
 
 Installed with Go? `go install github.com/larswolterssoftware/dmap@latest` again.
 
+`dmap --version` prints the version you are on (the TUI shows it next to the title too).
+
 ## Releasing
 
 ```bash

@@ -104,3 +104,18 @@ func TestStartStopAsksFirst(t *testing.T) {
 		t.Errorf("no start prompt:\n%s", m.View())
 	}
 }
+
+func TestVersionInView(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.Ascii)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+
+	old := version
+	version = "v9.9.9"
+	defer func() { version = old }()
+
+	var m tea.Model = newModel()
+	m, _ = m.Update(containersMsg{{ID: "a", Names: "web", State: "running"}})
+	if !strings.Contains(m.View(), "v9.9.9") {
+		t.Errorf("version missing from view:\n%s", m.View())
+	}
+}
