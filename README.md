@@ -5,7 +5,7 @@ A dead-simple terminal UI for Docker containers. One screen, a few keys, nothing
 ## Install
 
 ```bash
-go install github.com/larswolters/dmap@latest
+go install github.com/larswolterssoftware/dmap@latest
 ```
 
 Needs the `docker` CLI in your PATH. Works with Docker Desktop, OrbStack, Colima and remote contexts.

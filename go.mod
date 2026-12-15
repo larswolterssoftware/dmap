@@ -1,4 +1,4 @@
-module github.com/larswolters/dmap
+module github.com/larswolterssoftware/dmap
 
 go 1.25.0
 
