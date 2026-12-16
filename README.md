@@ -54,10 +54,6 @@ Builds `linux`/`darwin` × `amd64`/`arm64`, pushes the tag, and publishes a GitH
 | `a` | Toggle all / running only |
 | `q` | Quit |
 
-## Why
-
-[lazydocker](https://github.com/jesseduffield/lazydocker) is great but does a lot. dmap shows your containers and how they are wired together (networks, ports), and aims to be learnable in ten seconds.
-
 ## License
 
 MIT
