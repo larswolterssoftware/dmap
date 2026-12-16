@@ -2,6 +2,17 @@
 
 A dead-simple terminal UI for Docker containers. One screen, a few keys, nothing else.
 
+## Features
+
+- Live container list with state, image, project and published ports
+- Start, stop, restart and remove containers (destructive actions ask first)
+- Follow logs with scroll and jump-to-bottom
+- Inspect view: every field, all ports, labels, each network's IP and gateway, plus live CPU, memory, network and block I/O
+- Network map: each network's subnet and the containers wired into it, with their IPs and published host ports
+- Shell into a container
+- Open a published port in your browser
+- Works against any Docker context: Desktop, OrbStack, Colima, remote hosts over SSH
+
 ## Install
 
 ```bash
